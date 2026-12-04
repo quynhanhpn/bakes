@@ -7,7 +7,7 @@ import { Products } from "./page/ShowProducts/Products.jsx";
 import { ROUTES } from "./constant";
 import { Footer } from "./components/layout/Footer/Footer";
 import { Cart } from "./page/Cart/Cart.js";
-
+import {Blog } from "./page/BlogPage/Blog.js" ;
 import { Login } from "./feature/auth/components/Login/LoginForm.jsx";
 import { Register } from "./feature/auth/components/Register/Register.jsx";
 
@@ -27,6 +27,8 @@ function App() {
         <Route path={ROUTES.HOME} element={<HomePage />} />
 
         <Route path={ROUTES.PRODUCT} element={<Products />} />
+
+        <Route path={ROUTES.BLOG} element={<Blog />} />
 
         <Route path={ROUTES.LOGIN} element={<Login />} />
 

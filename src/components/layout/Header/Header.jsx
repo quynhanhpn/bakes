@@ -6,7 +6,7 @@ import { FaShoppingCart, FaUser } from "react-icons/fa";
 export function Header() {
   return (
     <header className="w-full h-[95px] bg-white">
-      <nav className="w-full max-w-[1660px] h-full mx-auto flex items-center justify-between">
+      <nav className="w-full max-w-[1660px] h-full mx-auto flex items-center justify-between px-25">
         {/* Logo */}
         <Link
           to={ROUTES.HOME}
@@ -16,30 +16,43 @@ export function Header() {
         </Link>
 
         {/* Danh sách menu */}
-        <div className="flex items-center gap-8 text-[14px] font-normal tracking-[1px] text-[#a00000] whitespace-nowrap">
-          <Link
+        <div className="flex items-center gap-9 text-[15px] font-normal tracking-[1px] text-[#a00000] whitespace-nowrap ">
+          {/* <Link
             to={ROUTES.PRODUCT}
             className="hover:text-[#a95740] transition-colors"
           >
             QUÀ TẾT DOANH NGHIỆP
-          </Link>
+          </Link> */}
 
-          <Link
-            to={ROUTES.PRODUCT}
-            className="hover:text-[#a95740] transition-colors"
-          >
-            BÁNH CHO MỌI DỊP
-          </Link>
+          <div className="relative group">
+            <Link
+              to={ROUTES.PRODUCT}
+              className="hover:text-[#a95740] transition-colors"
+            >
+              BÁNH CHO MỌI DỊP
+            </Link>
 
-          <Link
+            <div className="bg-white hidden group-hover:block absolute top-full left-0 w-64 p-6 z-50">
+              <div className="flex flex-col">
+                <Link to={`${ROUTES.PRODUCT}?category=Bánh sinh nhật`}>
+                  BÁNH SINH NHẬT
+                </Link>
+                <Link to={`${ROUTES.PRODUCT}?category= Bánh nướng`}>
+                  BÁNH NƯỚNG MỖI NGÀY
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* <Link
             to={ROUTES.PROFILE}
             className="hover:text-[#a95740] transition-colors"
           >
             THAM GIA BAKES CLUB
-          </Link>
+          </Link> */}
 
           <Link
-            to={ROUTES.HOME}
+            to={ROUTES.BLOG}
             className="hover:text-[#a95740] transition-colors"
           >
             BLOG
@@ -53,13 +66,13 @@ export function Header() {
           </Link>
 
           {/* Ngôn ngữ */}
-          {/* <Link to={ROUTES.HOME} className="hover:text-[#a95740]">
+          <Link to={ROUTES.HOME} className="hover:text-[#a95740]">
             VN
           </Link>
 
           <Link to={ROUTES.HOME} className="hover:text-[#a95740]">
             EN
-          </Link> */}
+          </Link>
 
           {/* Icon User */}
           <Link

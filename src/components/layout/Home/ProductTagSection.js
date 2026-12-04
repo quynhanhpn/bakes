@@ -1,0 +1,1 @@
+export { ProductTagSection } from "./ProductTagSection.jsx";

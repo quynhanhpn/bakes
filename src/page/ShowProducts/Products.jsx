@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { getProducts } from "../../components/layout/services/productService";
 import { useCart } from "../../constant/CartContext";
 
@@ -14,12 +14,14 @@ export function Products() {
   const [error, setError] = useState("");
 
   // Danh mục đang được chọn
-  const [activeCategory, setActiveCategory] = useState("TẤT CẢ");
+  // Lấy danh mục từ URL
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeCategory = searchParams.get("category") || "TẤT CẢ";
 
   // Giỏ hàng
   const { addToCart } = useCart();
 
-  const location = useLocation();
 
   // Danh sách danh mục
   const categories = [
@@ -50,13 +52,13 @@ export function Products() {
   // Gọi API khi vào trang
   useEffect(() => {
     fetchProducts();
-  }, [location.key]);
+  }, []);
 
   // Chuẩn hóa tên danh mục
   const normalizeCategory = (category) => {
     return category?.trim().toUpperCase();
   };
-
+  
   // Lọc sản phẩm theo danh mục
   const filteredProducts = products.filter((product) => {
     // Nếu chọn TẤT CẢ thì hiển thị toàn bộ
@@ -66,8 +68,7 @@ export function Products() {
 
     // So sánh danh mục sản phẩm với danh mục đang chọn
     return (
-      normalizeCategory(product.category) ===
-      normalizeCategory(activeCategory)
+      normalizeCategory(product.category) === normalizeCategory(activeCategory)
     );
   });
 
@@ -79,11 +80,7 @@ export function Products() {
 
   // Giao diện khi đang tải
   if (loading) {
-    return (
-      <div className="text-center py-20">
-        Đang tải sản phẩm...
-      </div>
-    );
+    return <div className="text-center py-20">Đang tải sản phẩm...</div>;
   }
 
   // Giao diện khi có lỗi
@@ -105,13 +102,18 @@ export function Products() {
   return (
     <div className="w-full px-6 md:px-10 lg:px-16 py-10">
       <div className="max-w-[1500px] mx-auto grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-8">
-
         {/* SIDEBAR DANH MỤC */}
         <aside className="flex flex-col gap-6">
           {categories.map((category) => (
             <button
               key={category}
-              onClick={() => setActiveCategory(category)}
+              onClick={() => {
+                if (category === "TẤT CẢ") {
+                  setSearchParams({});
+                } else {
+                  setSearchParams({ category: category });
+                }
+              }}
               className={`
                 text-left text-lg font-normal
                 transition-all duration-300
@@ -135,16 +137,10 @@ export function Products() {
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
-
               {filteredProducts.map((product) => (
-                <div
-                  key={product.id}
-                  className="w-full text-center group"
-                >
-
+                <div key={product.id} className="w-full text-center group">
                   {/* HÌNH ẢNH SẢN PHẨM */}
                   <div className="w-full aspect-square overflow-hidden relative">
-
                     <img
                       src={product.image}
                       alt={product.name}
@@ -170,7 +166,6 @@ export function Products() {
                     >
                       THÊM VÀO GIỎ HÀNG
                     </button>
-
                   </div>
 
                   {/* TÊN SẢN PHẨM */}
@@ -182,14 +177,11 @@ export function Products() {
                   <p className="text-base md:text-lg text-gray-800">
                     {Number(product.price).toLocaleString("vi-VN")}đ
                   </p>
-
                 </div>
               ))}
-
             </div>
           )}
         </main>
-
       </div>
     </div>
   );

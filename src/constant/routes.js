@@ -9,4 +9,5 @@ export const ROUTES = {
   CART: "/cart",
   LOGIN: "/login",
   REGISTER: "/register",
+  BLOG: "/blog",
 };
