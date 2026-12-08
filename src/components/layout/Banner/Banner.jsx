@@ -3,23 +3,26 @@ import { useState, useEffect } from "react";
 const slides = [
   {
     image:
-      "https://bakes-saigon.com/cdn/shop/files/Bakes_Phu_My_Hung_PMH.jpg?height=642&v=1776843399&width=502",
+      "https://images.prismic.io/lf-web/aFeOnnfc4bHWil8I_LF_Cover_Lovers.png?auto=format%2Ccompress&width=1920&height=1920&q=80&fit=max&w=1920",
     subtitle: "NHỮNG CHIẾC BÁNH",
-    title: "Dành cho mùa hè của bạn!",
+    title: "Cùng một tình yêu dịu dàng.",
     button: "KHÁM PHÁ NGAY",
   },
   {
-    image: "/picture/banner2.jpg",
-    subtitle: "HƯƠNG VỊ ĐẶC BIỆT",
-    title: "Ngọt ngào trong từng khoảnh khắc!",
+    image:
+      "https://images.prismic.io/lf-web/659b70c2531ac2845a273377_L1000281.JPG?auto=format%2Ccompress&width=1920&height=1920&q=80&fit=max&w=1920",
+    subtitle: "BST bánh Entremet dành cho",
+    title: "Mọi dịp đặc biệt của bạn",
     button: "XEM SẢN PHẨM",
   },
   {
-    image: "/picture/banner3.jpg",
+    image:
+      "https://images.prismic.io/lf-web/aiDqMweQX7-eWtpE_LF_Summer_Cover.png?auto=format%2Ccompress&width=1920&height=1920&q=80&fit=max&w=1920",
     subtitle: "BAKES COLLECTION",
     title: "Một chút ngọt ngào mỗi ngày!",
     button: "TÌM HIỂU THÊM",
   },
+  
 ];
 
 export function Banner() {
@@ -56,7 +59,7 @@ export function Banner() {
       ))}
 
       {/* Nội dung banner */}
-      <div className="absolute inset-0 flex items-center">
+      <div className="absolute inset-0 flex items-end pb-20">
         <div key={currentIndex} className="px-8 md:px-16 text-white">
           {/* Subtitle */}
           <p
@@ -67,19 +70,16 @@ export function Banner() {
           </p>
 
           {/* Title */}
-          <h1
-            className="text-4xl md:text-7xl font-serif mb-10
-      animate-[slideUp_1s_ease-out_0.2s_both]"
-          >
+          <h1 className="text-4xl md:text-6xl font-semibold mb-8 max-w-3xl leading-tight break-words animate-[slideUp_1s_ease-out_0.2s_both]">
             {slides[currentIndex].title}
           </h1>
 
           {/* Button */}
           <button
-            className="bg-white text-black px-9 py-4
-      hover:bg-[#a95740] hover:text-white
-      transition duration-300
-      animate-[slideUp_1s_ease-out_0.4s_both]"
+            className="bg-white text-black px-9 py-4 rounded-md
+  transition-all duration-300 ease-out
+  hover:-translate-y-1 hover:shadow-lg
+  animate-[slideUp_1s_ease-out_0.4s_both]"
           >
             {slides[currentIndex].button}
           </button>

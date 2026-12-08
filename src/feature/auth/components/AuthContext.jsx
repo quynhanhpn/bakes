@@ -4,12 +4,13 @@ import { supabase } from "../../../supabaseClient";
 
 const AuthContext = createContext();
 
+// Provider quản lý trạng thái đăng nhập toàn ứng dụng
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Lấy quyền của người dùng từ bảng profiles
+  // Lấy quyền người dùng từ bảng profiles
   const getUserRole = async (userId) => {
     const { data, error } = await supabase
       .from("profiles")
@@ -24,10 +25,11 @@ export function AuthProvider({ children }) {
     return data.role;
   };
 
-  // Kiểm tra đăng nhập và khôi phục session
+  // Kiểm tra session và theo dõi trạng thái đăng nhập
   useEffect(() => {
     let active = true;
 
+    // Lấy session hiện tại
     const loadSession = async () => {
       try {
         const { data, error } = await supabase.auth.getSession();
@@ -41,17 +43,27 @@ export function AuthProvider({ children }) {
         setUser(currentUser);
 
         if (currentUser) {
-          const userRole = await getUserRole(currentUser.id);
+          try {
+            const userRole = await getUserRole(currentUser.id);
 
-          if (active) {
-            setRole(userRole);
+            if (active) {
+              setRole(userRole);
+            }
+          } catch (error) {
+            console.error("Không lấy được quyền:", error);
+
+            if (active) {
+              setRole(null);
+            }
           }
         } else {
           setRole(null);
         }
       } catch (error) {
         console.error("Lỗi kiểm tra đăng nhập:", error);
+
         if (active) {
+          setUser(null);
           setRole(null);
         }
       } finally {
@@ -63,22 +75,25 @@ export function AuthProvider({ children }) {
 
     loadSession();
 
-    // Theo dõi trạng thái đăng nhập
+    // Theo dõi đăng nhập và đăng xuất từ Supabase
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       const currentUser = session?.user ?? null;
 
+      if (!active) return;
+
       setUser(currentUser);
 
+      // Khi đăng xuất
       if (!currentUser) {
         setRole(null);
         setLoading(false);
         return;
       }
 
-      // Lấy role sau callback để tránh giữ auth lock
-      setTimeout(async () => {
+      // Lấy quyền người dùng
+      Promise.resolve().then(async () => {
         try {
           const userRole = await getUserRole(currentUser.id);
 
@@ -87,36 +102,43 @@ export function AuthProvider({ children }) {
           }
         } catch (error) {
           console.error("Không lấy được quyền:", error);
-          if (active) setRole(null);
+
+          if (active) {
+            setRole(null);
+          }
         } finally {
-          if (active) setLoading(false);
+          if (active) {
+            setLoading(false);
+          }
         }
-      }, 0);
+      });
     });
 
+    // Hủy theo dõi khi component bị gỡ
     return () => {
       active = false;
       subscription.unsubscribe();
     };
   }, []);
 
-  // Đăng ký
+  // ĐĂNG KÝ
   const register = async (name, email, password) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: name },
+        data: {
+          full_name: name,
+        },
       },
     });
 
     if (error) throw error;
 
-    // Hồ sơ profiles được tạo tự động bằng trigger Supabase
     return data;
   };
 
-  // Đăng nhập
+  // ĐĂNG NHẬP
   const login = async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -125,7 +147,6 @@ export function AuthProvider({ children }) {
 
     if (error) throw error;
 
-    // Lấy quyền tài khoản
     const userRole = await getUserRole(data.user.id);
 
     setUser(data.user);
@@ -134,11 +155,13 @@ export function AuthProvider({ children }) {
     return userRole;
   };
 
-  // Đăng xuất
+  // ĐĂNG XUẤT
   const logout = async () => {
     const { error } = await supabase.auth.signOut();
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
 
     setUser(null);
     setRole(null);
@@ -160,7 +183,7 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Sử dụng AuthContext
+// Hook sử dụng AuthContext ở các component khác
 export function useAuth() {
   return useContext(AuthContext);
 }

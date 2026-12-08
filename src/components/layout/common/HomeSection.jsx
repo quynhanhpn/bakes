@@ -3,27 +3,27 @@ import React from "react";
 export function HomeSection() {
   const images = [
     {
-      src: "/anh1.webp",
+      src: "https://bakes-saigon.com/cdn/shop/files/Bakes_Ho_Con_Rua_HCR.jpg?height=333&v=1776843432&width=502",
       className: "w-1/6",
     },
     {
-      src: "/anh1.webp",
+      src: "https://bakes-saigon.com/cdn/shop/files/bakes.saigon_1747062209_3630943437307505338_4006210513.jpg?height=792&v=1775813296&width=634",
       className: "w-1/6",
     },
     {
-      src: "/anh1.webp",
+      src: "https://bakes-saigon.com/cdn/shop/files/bakes.saigon_1770352131_3826313318583878339_4006210513.jpg?height=634&v=1775813254&width=634",
       className: "w-1/6",
     },
     {
-      src: "/anh1.webp",
+      src: "https://bakes-saigon.com/cdn/shop/files/bakes.saigon_1755668470_3703137987064633540_4006210513.jpg?height=564&v=1775813270&width=634",
       className: "w-1/6",
     },
     {
-      src: "/anh1.webp",
+      src: "https://bakes-saigon.com/cdn/shop/files/bakes.saigon_1769308293_3817554838737779894_4006210513.jpg?height=634&v=1775813129&width=634",
       className: "w-1/6",
     },
     {
-      src: "/anh1.webp",
+      src: "https://bakes-saigon.com/cdn/shop/files/468036378_18347644384130514_3727305219197740530_n.jpg?height=634&v=1775813055&width=634",
       className: "w-1/6",
     },
   ];
@@ -32,11 +32,11 @@ export function HomeSection() {
     <section className="w-full bg-white text-center">
       {/* Phần giới thiệu */}
       <div className="px-5 pt-10 pb-9">
-        <h2 className="text-3xl md:text-4xl font-normal text-[#a15f4c] mb-8">
+        <h2 className="text-3xl md:text-4xl font-normal">
           Sáng lập vào 2015
         </h2>
 
-        <p className="text-base md:text-lg text-[#8e5949] leading-relaxed max-w-5xl mx-auto">
+        <p className="text-base md:text-lg  leading-relaxed mt-4 max-w-5xl mx-auto">
           Một tiệm bánh ngọt Pháp. Bakes tin rằng bánh ngọt nên giống như tình
           yêu: thú vị, chu đáo và trung thực.
           <br />
@@ -61,8 +61,9 @@ export function HomeSection() {
       </div>
 
       {/* Dòng giới thiệu phía dưới */}
-      <div className="px-5 py-16 md:py-20">
-        <h2 className="text-2xl md:text-4xl font-normal text-[#a15f4c]">
+      
+      <div className="pt-8">
+        <h2 className="text-3xl md:text-4xl font-normal ">
           Bánh cho ngày bình thường, ngày đặc biệt và ngày đặc biệt rảnh rỗi.
         </h2>
       </div>

@@ -1,3 +1,4 @@
+
 export const ROUTES = {
   HOME: "/",
   LOGIN: "/login",
@@ -10,4 +11,5 @@ export const ROUTES = {
   LOGIN: "/login",
   REGISTER: "/register",
   BLOG: "/blog",
+  ABOUT: "/about",
 };

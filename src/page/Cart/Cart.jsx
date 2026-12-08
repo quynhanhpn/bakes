@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../../constant/CartContext";
 import { supabase } from "../../supabaseClient";
 
@@ -10,6 +11,8 @@ export function Cart() {
     decreaseQuantity,
     clearCart,
   } = useCart();
+
+  const navigate = useNavigate();
 
   const [note, setNote] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -26,13 +29,16 @@ export function Cart() {
     paymentMethod: "cod",
   });
 
+  // Tính tổng tiền
   const total = cart.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.quantity),
     0,
   );
 
+  // Định dạng tiền
   const formatPrice = (price) => Number(price).toLocaleString("vi-VN") + "đ";
 
+  // Cập nhật thông tin khách hàng
   const handleCustomerChange = (e) => {
     const { name, value } = e.target;
 
@@ -42,6 +48,44 @@ export function Cart() {
     }));
   };
 
+  // Kiểm tra đăng nhập trước khi thanh toán
+  const handleCheckout = async () => {
+    try {
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
+
+      if (error) throw error;
+
+      // Nếu chưa đăng nhập
+      if (!session) {
+        navigate("/register", {
+          state: {
+            from: "/cart",
+          },
+        });
+
+        return;
+      }
+
+      // Nếu đã đăng nhập
+      setOrderError("");
+      setOrderSuccess("");
+      setCheckoutOpen(true);
+
+      // Tự động điền email tài khoản
+      setCustomer((prev) => ({
+        ...prev,
+        email: prev.email || session.user.email || "",
+      }));
+    } catch (error) {
+      console.error("Lỗi kiểm tra tài khoản:", error);
+      setOrderError("Không thể kiểm tra tài khoản. Vui lòng thử lại.");
+    }
+  };
+
+  // Đặt hàng
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
 
@@ -57,6 +101,26 @@ export function Cart() {
     setOrderSuccess("");
 
     try {
+      // Kiểm tra đăng nhập lần nữa
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (!session) {
+        setCheckoutOpen(false);
+
+        navigate("/register", {
+          state: {
+            from: "/cart",
+          },
+        });
+
+        return;
+      }
+
       const orderId = crypto.randomUUID();
       const orderCode = `ORD-${Date.now().toString().slice(-8)}`;
 
@@ -73,16 +137,14 @@ export function Cart() {
         total: total,
       };
 
-      // Lưu thông tin đơn hàng vào Supabase
+      // Lưu đơn hàng
       const { error: orderError } = await supabase
         .from("orders")
         .insert(orderData);
 
-      if (orderError) {
-        throw orderError;
-      }
+      if (orderError) throw orderError;
 
-      // Chuẩn bị danh sách sản phẩm trong đơn
+      // Lưu sản phẩm trong đơn hàng
       const orderItems = cart.map((item) => ({
         order_id: orderId,
         product_id: String(item.id),
@@ -92,19 +154,15 @@ export function Cart() {
         line_total: Number(item.price) * Number(item.quantity),
       }));
 
-      // Lưu các sản phẩm vào bảng order_items
       const { error: itemsError } = await supabase
         .from("order_items")
         .insert(orderItems);
 
-      if (itemsError) {
-        throw itemsError;
-      }
+      if (itemsError) throw itemsError;
 
       // Đặt hàng thành công
       setOrderSuccess(`Đặt hàng thành công! Mã đơn hàng: ${orderCode}`);
 
-      // Xóa giỏ hàng sau khi lưu thành công
       clearCart();
       setNote("");
 
@@ -127,176 +185,273 @@ export function Cart() {
     }
   };
 
+  // Style input
+  const inputClass = `
+    w-full bg-white
+    border border-gray-200
+    px-4 py-3
+    text-black
+    outline-none
+    focus:border-black
+    transition duration-300
+    placeholder:text-gray-400
+  `;
+
   return (
-    <div className="w-[90%] max-w-[1600px] mx-auto my-10 text-[#8b0000] font-sans">
-      <h1 className="text-5xl font-normal mb-10">Your Cart</h1>
+    <div className="min-h-screen bg-white text-[#171717] font-sans">
+      {/* TIÊU ĐỀ */}
+      <section className="w-[90%] max-w-[1500px] mx-auto pt-16 pb-10">
+        <p className="text-xs tracking-[0.3em] text-gray-500 mb-5">
+          BAKES / SHOPPING BAG
+        </p>
 
-      {/* Thông báo đặt hàng thành công */}
-      {orderSuccess && (
-        <div className="mb-8 p-5 bg-green-50 border border-green-200 text-green-800">
-          <p className="text-lg font-semibold">{orderSuccess}</p>
-        </div>
-      )}
+        <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+          <div>
+            <h1 className="text-4xl md:text-6xl font-serif font-normal">
+              Your Cart
+            </h1>
 
-      {/* Thông báo lỗi */}
-      {orderError && !checkoutOpen && (
-        <div className="mb-8 p-4 bg-red-50 border border-red-200 text-red-700">
-          {orderError}
-        </div>
-      )}
-
-      {cart.length === 0 ? (
-        <p className="text-xl">Giỏ hàng đang trống!</p>
-      ) : (
-        <>
-          {/* Header */}
-          <div className="grid grid-cols-[2.5fr_1.2fr_1.3fr_1fr] items-center pb-4 border-b border-[#edcaca] text-center text-lg font-semibold tracking-wider">
-            <div className="text-left">
-              <span className="text-3xl mr-3">‹</span>
-              Tiếp tục mua
-            </div>
-
-            <div>PRICE</div>
-            <div>QUANTITY</div>
-            <div>TOTAL</div>
+            <p className="text-gray-500 mt-4 text-sm md:text-base">
+              Những lựa chọn ngọt ngào dành cho bạn.
+            </p>
           </div>
 
-          {/* Danh sách sản phẩm */}
-          {cart.map((item) => (
-            <div
-              key={item.id}
-              className="grid grid-cols-[2.5fr_1.2fr_1.3fr_1fr] items-center py-6 border-b border-[#edcaca] text-center"
+          <p className="text-sm tracking-widest text-gray-500">
+            {cart.length} SẢN PHẨM
+          </p>
+        </div>
+
+        <div className="border-b border-gray-200 mt-10" />
+      </section>
+
+      <div className="w-[90%] max-w-[1500px] mx-auto">
+        {/* THÔNG BÁO THÀNH CÔNG */}
+        {orderSuccess && (
+          <div className="mb-8 p-5 bg-gray-50 border border-gray-200 text-black">
+            <p className="text-base font-medium">{orderSuccess}</p>
+          </div>
+        )}
+
+        {/* THÔNG BÁO LỖI */}
+        {orderError && !checkoutOpen && (
+          <div className="mb-8 p-4 bg-gray-50 border border-gray-300 text-black">
+            {orderError}
+          </div>
+        )}
+
+        {cart.length === 0 ? (
+          <div className="text-center py-24">
+            <div className="text-6xl font-serif mb-6">♡</div>
+
+            <h2 className="text-3xl font-serif mb-4">Your Cart is Empty</h2>
+
+            <p className="text-gray-500 mb-8">
+              Bạn chưa có sản phẩm nào trong giỏ hàng.
+            </p>
+
+            <Link
+              to="/products"
+              className="inline-block px-10 py-4 bg-black text-white text-sm tracking-widest hover:bg-gray-700 transition duration-300"
             >
-              {/* Thông tin sản phẩm */}
-              <div className="flex items-center gap-6 text-left">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="w-28 h-28 object-cover"
+              TIẾP TỤC MUA SẮM
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* HEADER DANH SÁCH */}
+            <div className="hidden md:grid grid-cols-[2.5fr_1fr_1.2fr_1fr] items-center pb-5 border-b border-gray-200 text-xs tracking-[0.15em] text-gray-500">
+              <div>SẢN PHẨM</div>
+              <div className="text-center">ĐƠN GIÁ</div>
+              <div className="text-center">SỐ LƯỢNG</div>
+              <div className="text-right">THÀNH TIỀN</div>
+            </div>
+
+            {/* DANH SÁCH SẢN PHẨM */}
+            {cart.map((item) => (
+              <div
+                key={item.id}
+                className="grid grid-cols-1 md:grid-cols-[2.5fr_1fr_1.2fr_1fr] items-center gap-5 md:gap-4 py-7 border-b border-gray-200"
+              >
+                <div className="flex items-center gap-5">
+                  <Link
+                    to={`/productdetail/${item.id}`}
+                    className="w-24 h-24 md:w-32 md:h-32 shrink-0 overflow-hidden bg-gray-100"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-full h-full object-cover transition-transform duration-700 hover:scale-110"
+                    />
+                  </Link>
+
+                  <div>
+                    <Link to={`/productdetail/${item.id}`}>
+                      <h3 className="text-base md:text-lg font-medium text-black hover:text-gray-500 transition">
+                        {item.name}
+                      </h3>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.id)}
+                      className="mt-3 text-xs tracking-widest text-gray-500 border-b border-gray-300 hover:text-black hover:border-black transition"
+                    >
+                      REMOVE
+                    </button>
+                  </div>
+                </div>
+
+                {/* ĐƠN GIÁ */}
+                <div className="flex justify-between md:justify-center items-center text-sm md:text-base text-black">
+                  <span className="md:hidden text-xs text-gray-500">
+                    ĐƠN GIÁ
+                  </span>
+                  {formatPrice(item.price)}
+                </div>
+
+                {/* SỐ LƯỢNG */}
+                <div className="flex justify-between md:justify-center items-center">
+                  <span className="md:hidden text-xs text-gray-500">
+                    SỐ LƯỢNG
+                  </span>
+
+                  <div className="flex items-center border border-gray-200 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => decreaseQuantity(item.id)}
+                      className="w-10 h-10 text-lg hover:bg-gray-100 transition"
+                    >
+                      −
+                    </button>
+
+                    <span className="w-10 text-center text-sm">
+                      {item.quantity}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => increaseQuantity(item.id)}
+                      className="w-10 h-10 text-lg hover:bg-gray-100 transition"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* THÀNH TIỀN */}
+                <div className="flex justify-between md:justify-end items-center text-base font-medium text-black">
+                  <span className="md:hidden text-xs text-gray-500">
+                    THÀNH TIỀN
+                  </span>
+
+                  {formatPrice(Number(item.price) * Number(item.quantity))}
+                </div>
+              </div>
+            ))}
+
+            {/* GHI CHÚ VÀ TỔNG TIỀN */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 mt-14 mb-20">
+              {/* GHI CHÚ */}
+              <div>
+                <h3 className="text-2xl font-serif mb-5">Order Note</h3>
+
+                <p className="text-sm text-gray-500 mb-4">
+                  Bạn có yêu cầu đặc biệt nào dành cho BAKES không?
+                </p>
+
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Ghi chú cho đơn hàng..."
+                  className="w-full h-36 border border-gray-200 p-4 text-sm outline-none resize-y focus:border-black transition"
                 />
 
-                <div>
-                  <h3 className="text-xl font-semibold text-black mb-2">
-                    {item.name}
-                  </h3>
+                <Link
+                  to="/products"
+                  className="inline-block mt-8 text-sm tracking-widest text-black border-b border-black pb-1 hover:text-gray-500 hover:border-gray-500 transition"
+                >
+                  ← CONTINUE SHOPPING
+                </Link>
+              </div>
 
-                  <button
-                    type="button"
-                    onClick={() => removeFromCart(item.id)}
-                    className="bg-[#f8eeee] text-[#8b0000] px-3 py-2 text-sm font-bold tracking-wider hover:bg-[#8b0000] hover:text-white transition"
-                  >
-                    REMOVE
-                  </button>
+              {/* TỔNG TIỀN */}
+              <div className="bg-[#F7F7F7] p-6 md:p-9 h-fit">
+                <h3 className="text-2xl font-serif mb-7">Order Summary</h3>
+
+                <div className="flex justify-between pb-5 border-b border-gray-200 text-sm">
+                  <span className="text-gray-500">Tạm tính</span>
+                  <span className="font-medium">{formatPrice(total)}</span>
                 </div>
-              </div>
 
-              {/* Giá */}
-              <div className="text-xl text-[#b94444]">
-                {formatPrice(item.price)}
-              </div>
-
-              {/* Số lượng */}
-              <div className="flex justify-center">
-                <div className="flex items-center gap-5 border border-[#edcaca] px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => decreaseQuantity(item.id)}
-                    className="text-xl hover:text-red-700"
-                  >
-                    −
-                  </button>
-
-                  <span className="text-xl text-black">{item.quantity}</span>
-
-                  <button
-                    type="button"
-                    onClick={() => increaseQuantity(item.id)}
-                    className="text-xl hover:text-red-700"
-                  >
-                    +
-                  </button>
+                <div className="flex justify-between gap-4 py-5 border-b border-gray-200 text-sm">
+                  <span className="text-gray-500">Phí vận chuyển</span>
+                  <span className="text-gray-500 text-right">
+                    Tính khi xác nhận đơn hàng
+                  </span>
                 </div>
-              </div>
 
-              {/* Thành tiền */}
-              <div className="text-xl text-[#b94444]">
-                {formatPrice(Number(item.price) * Number(item.quantity))}
-              </div>
-            </div>
-          ))}
+                <div className="flex justify-between items-center gap-4 py-7">
+                  <span className="text-base">Tổng cộng</span>
 
-          {/* Phần dưới giỏ hàng */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mt-12">
-            {/* Ghi chú */}
-            <div>
-              <label className="block text-xl mb-2">
-                Note for Bakes (special instructions, writings, etc.)
-              </label>
+                  <strong className="text-2xl md:text-3xl font-serif text-black">
+                    {formatPrice(total)}
+                  </strong>
+                </div>
 
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Ghi chú cho đơn hàng..."
-                className="w-full h-32 border border-[#edcaca] p-3 outline-none focus:border-[#8b0000] resize-y"
-              />
-            </div>
-
-            {/* Tổng tiền */}
-            <div className="text-right">
-              <p className="flex flex-wrap justify-end items-center gap-3 text-xl tracking-wide">
-                SUBTOTAL
-                <strong className="text-4xl text-[#8b0000]">
-                  {total.toLocaleString("vi-VN")} VND
-                </strong>
-              </p>
-
-              <p className="text-xl italic text-[#c94d4d] mt-4">
-                Shipping & taxes calculated at checkout
-              </p>
-
-              <div className="flex justify-end mt-12">
                 <button
                   type="button"
-                  onClick={() => {
-                    setOrderError("");
-                    setCheckoutOpen(true);
-                  }}
-                  className="w-full md:w-[375px] h-20 bg-[#8b0000] text-white text-lg tracking-widest hover:bg-[#600000] transition"
+                  onClick={handleCheckout}
+                  className="w-full py-5 bg-black text-white text-sm tracking-[0.2em] hover:bg-gray-700 hover:-translate-y-1 transition-all duration-300"
                 >
-                  THANH TOÁN
+                  TIẾN HÀNH THANH TOÁN
                 </button>
+
+                <p className="text-center text-xs text-gray-400 mt-5">
+                  Thank you for choosing BAKES.
+                </p>
               </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
 
-      {/* Modal thông tin đặt hàng */}
+      {/* MODAL THANH TOÁN */}
       {checkoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white text-[#8b0000] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-3xl font-semibold">Thông tin đặt hàng</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white text-black w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-10 shadow-2xl">
+            {/* HEADER */}
+            <div className="flex justify-between items-center border-b border-gray-200 pb-5 mb-7">
+              <div>
+                <p className="text-xs tracking-[0.25em] text-gray-500 mb-2">
+                  BAKES / CHECKOUT
+                </p>
+
+                <h2 className="text-3xl font-serif">Thông tin đặt hàng</h2>
+              </div>
 
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="text-3xl text-gray-500 hover:text-black"
+                className="text-3xl text-gray-400 hover:text-black transition"
               >
                 ×
               </button>
             </div>
 
-            <p className="text-lg mb-6">
-              Tổng đơn hàng:{" "}
-              <strong>{total.toLocaleString("vi-VN")} VND</strong>
-            </p>
+            {/* TỔNG ĐƠN HÀNG */}
+            <div className="flex justify-between items-center bg-[#F7F7F7] p-5 mb-7">
+              <span className="text-sm text-gray-500">Tổng đơn hàng</span>
 
+              <strong className="text-xl font-serif">
+                {formatPrice(total)}
+              </strong>
+            </div>
+
+            {/* FORM */}
             <form onSubmit={handlePlaceOrder}>
-              <div className="space-y-4">
-                {/* Họ tên */}
+              <div className="space-y-5">
                 <div>
-                  <label className="block mb-1 font-medium">Họ và tên *</label>
+                  <label className="block text-sm mb-2">Họ và tên *</label>
 
                   <input
                     type="text"
@@ -304,16 +459,13 @@ export function Cart() {
                     value={customer.fullName}
                     onChange={handleCustomerChange}
                     required
-                    className="w-full border border-[#edcaca] p-3 outline-none focus:border-[#8b0000]"
+                    className={inputClass}
                     placeholder="Nhập họ và tên"
                   />
                 </div>
 
-                {/* Số điện thoại */}
                 <div>
-                  <label className="block mb-1 font-medium">
-                    Số điện thoại *
-                  </label>
+                  <label className="block text-sm mb-2">Số điện thoại *</label>
 
                   <input
                     type="tel"
@@ -322,28 +474,26 @@ export function Cart() {
                     onChange={handleCustomerChange}
                     required
                     pattern="[0-9+\s()-]{9,15}"
-                    className="w-full border border-[#edcaca] p-3 outline-none focus:border-[#8b0000]"
+                    className={inputClass}
                     placeholder="Nhập số điện thoại"
                   />
                 </div>
 
-                {/* Email */}
                 <div>
-                  <label className="block mb-1 font-medium">Email</label>
+                  <label className="block text-sm mb-2">Email</label>
 
                   <input
                     type="email"
                     name="email"
                     value={customer.email}
                     onChange={handleCustomerChange}
-                    className="w-full border border-[#edcaca] p-3 outline-none focus:border-[#8b0000]"
+                    className={inputClass}
                     placeholder="Nhập email (không bắt buộc)"
                   />
                 </div>
 
-                {/* Địa chỉ */}
                 <div>
-                  <label className="block mb-1 font-medium">
+                  <label className="block text-sm mb-2">
                     Địa chỉ giao hàng *
                   </label>
 
@@ -353,14 +503,13 @@ export function Cart() {
                     onChange={handleCustomerChange}
                     required
                     rows={3}
-                    className="w-full border border-[#edcaca] p-3 outline-none focus:border-[#8b0000]"
+                    className={inputClass}
                     placeholder="Số nhà, đường, phường/xã, tỉnh/thành..."
                   />
                 </div>
 
-                {/* Ngày giao */}
                 <div>
-                  <label className="block mb-1 font-medium">
+                  <label className="block text-sm mb-2">
                     Ngày muốn nhận hàng
                   </label>
 
@@ -370,13 +519,12 @@ export function Cart() {
                     value={customer.deliveryDate}
                     onChange={handleCustomerChange}
                     min={new Date().toISOString().split("T")[0]}
-                    className="w-full border border-[#edcaca] p-3 outline-none focus:border-[#8b0000]"
+                    className={inputClass}
                   />
                 </div>
 
-                {/* Phương thức thanh toán */}
                 <div>
-                  <label className="block mb-1 font-medium">
+                  <label className="block text-sm mb-2">
                     Phương thức thanh toán *
                   </label>
 
@@ -384,7 +532,7 @@ export function Cart() {
                     name="paymentMethod"
                     value={customer.paymentMethod}
                     onChange={handleCustomerChange}
-                    className="w-full border border-[#edcaca] p-3 outline-none focus:border-[#8b0000]"
+                    className={inputClass}
                   >
                     <option value="cod">Thanh toán khi nhận hàng (COD)</option>
 
@@ -393,28 +541,28 @@ export function Cart() {
                 </div>
               </div>
 
-              {/* Lỗi trong form */}
+              {/* LỖI */}
               {orderError && (
-                <div className="mt-5 p-3 bg-red-50 border border-red-200 text-red-700">
+                <div className="mt-5 p-4 bg-gray-100 border border-gray-300 text-black text-sm">
                   {orderError}
                 </div>
               )}
 
-              {/* Nút */}
-              <div className="flex flex-col sm:flex-row gap-3 mt-8">
+              {/* BUTTON */}
+              <div className="flex flex-col sm:flex-row gap-3 mt-9">
                 <button
                   type="button"
                   onClick={() => setCheckoutOpen(false)}
                   disabled={isSavingOrder}
-                  className="flex-1 border border-[#8b0000] py-4 hover:bg-[#f8eeee] disabled:opacity-50"
+                  className="flex-1 py-4 border border-black text-black hover:bg-gray-100 transition disabled:opacity-50"
                 >
-                  Quay lại
+                  QUAY LẠI
                 </button>
 
                 <button
                   type="submit"
                   disabled={isSavingOrder}
-                  className="flex-1 bg-[#8b0000] text-white py-4 hover:bg-[#600000] disabled:opacity-50"
+                  className="flex-1 py-4 bg-black text-white hover:bg-gray-700 transition disabled:opacity-50"
                 >
                   {isSavingOrder ? "ĐANG LƯU ĐƠN..." : "XÁC NHẬN ĐẶT HÀNG"}
                 </button>
@@ -426,5 +574,3 @@ export function Cart() {
     </div>
   );
 }
-
-export default Cart;
